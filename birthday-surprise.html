@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>拼多多 - 帮好友砍价</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-top: 40px;
+            padding-bottom: 40px;
+            position: relative;
+            min-height: 100%;
+        }
+
+        .pdd-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            transform-style: preserve-3d;
+        }
+
+        .pdd-card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .pdd-card.hidden {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+
+        .pdd-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .pdd-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .pdd-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .pdd-title {
+            font-size: 16px;
+            color: #333;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+
+        .product-img {
+            width: 160px;
+            height: 160px;
+            background: linear-gradient(135deg, #ffeaa7, #fdcb6e);
+            border-radius: 12px;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .product-img::after {
+            content: '🎁';
+            font-size: 80px;
+        }
+
+        .price-section {
+            margin-bottom: 20px;
+        }
+
+        .original-price {
+            color: #999;
+            text-decoration: line-through;
+            font-size: 14px;
+        }
+
+        .current-price {
+            color: #ff4757;
+            font-size: 28px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .current-price::before {
+            content: '¥';
+            font-size: 16px;
+        }
+
+        .progress-section {
+            margin-bottom: 20px;
+        }
+
+        .progress-text {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            height: 12px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 95%;
+            background: linear-gradient(90deg, #ff6b6b, #ff4757);
+            border-radius: 6px;
+            position: relative;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 20px;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5));
+            animation: shimmer 1.5s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-20px); }
+            100% { transform: translateX(20px); }
+        }
+
+        .remaining {
+            color: #ff4757;
+            font-size: 14px;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        .cut-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #ff6b6b, #ff4757);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .cut-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 71, 87, 0.5);
+        }
+
+        .cut-btn:active {
+            transform: translateY(0);
+        }
+
+        .cut-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: btnShine 2s infinite;
+        }
+
+        @keyframes btnShine {
+            0% { left: -100%; }
+            50%, 100% { left: 100%; }
+        }
+
+        .friends-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .friends-title {
+            font-size: 14px;
+            color: #999;
+            margin-bottom: 10px;
+        }
+
+        .friends-avatars {
+            display: flex;
+            justify-content: center;
+            gap: -8px;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid white;
+            margin-left: -8px;
+            overflow: hidden;
+        }
+
+        .avatar:first-child {
+            margin-left: 0;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .birthday-card {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            pointer-events: none;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .birthday-card.show {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
+        .birthday-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 20px;
+            padding: 30px 25px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4);
+            max-width: 360px;
+            width: 100%;
+            position: relative;
+        }
+
+        .birthday-emoji {
+            font-size: 60px;
+            margin-bottom: 15px;
+            animation: bounce 1s ease infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .birthday-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .birthday-message {
+            font-size: 16px;
+            line-height: 1.8;
+            margin-bottom: 15px;
+            opacity: 0.95;
+        }
+
+        .birthday-wishes {
+            font-size: 14px;
+            padding: 12px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            animation: fall 3s linear forwards;
+            z-index: 200;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .sparkle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            animation: sparkle 1.5s ease-in-out infinite;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { opacity: 0; transform: scale(0); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+
+        .click-hint {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.8);
+            animation: fadeInOut 2s ease-in-out infinite;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        @media screen and (max-width: 375px) {
+            .container {
+                padding: 15px;
+                padding-top: 30px;
+            }
+            
+            .pdd-card {
+                padding: 20px 16px;
+            }
+            
+            .product-img {
+                width: 140px;
+                height: 140px;
+            }
+            
+            .product-img::after {
+                font-size: 70px;
+            }
+            
+            .current-price {
+                font-size: 24px;
+            }
+            
+            .cut-btn {
+                padding: 14px;
+                font-size: 16px;
+            }
+            
+            .birthday-content {
+                padding: 25px 20px;
+            }
+            
+            .birthday-emoji {
+                font-size: 50px;
+            }
+            
+            .birthday-title {
+                font-size: 24px;
+            }
+            
+            .birthday-message {
+                font-size: 15px;
+            }
+            
+            .birthday-wishes {
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="pdd-card" id="pddCard">
+            <div class="pdd-header">
+                <div class="pdd-logo"><img src="头像/微信图片_2026-04-05_214036_257.jpg" alt=""></div>
+                <div class="pdd-title">不扎手的🍍正在砍价，快来帮忙！</div>
+            </div>
+            
+            <div class="product-img"></div>
+            
+            <div class="price-section">
+                <div class="original-price">原价 ¥299.00</div>
+                <div class="current-price">0.01</div>
+            </div>
+            
+            <div class="progress-section">
+                <div class="progress-text">砍价进度</div>
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <div class="remaining">还差 0.01 元，就差你这一刀了！</div>
+            </div>
+            
+            <button class="cut-btn" id="cutBtn" onclick="reveal()">
+                🔪 帮好友砍一刀
+            </button>
+            
+            <div class="friends-section">
+                <div class="friends-title">已有好友帮忙砍价</div>
+                <div class="friends-avatars">
+                    <div class="avatar"><img src="头像/微信图片_2026-04-05_214104_665.jpg" alt=""></div>
+                    <div class="avatar"><img src="头像/微信图片_2026-04-05_214111_306.jpg" alt=""></div>
+                    <div class="avatar"><img src="头像/微信图片_2026-04-05_214156_065.jpg" alt=""></div>
+                    <div class="avatar"><img src="头像/微信图片_2026-04-05_214206_179.jpg" alt=""></div>
+                    <div class="avatar"><img src="头像/微信图片_2026-04-05_214212_521.jpg" alt=""></div>
+                </div>
+            </div>
+            
+            <div class="click-hint">点击按钮查看惊喜 ✨</div>
+        </div>
+    </div>
+    
+    <div class="birthday-card" id="birthdayCard">
+        <div class="birthday-content">
+            <div class="birthday-emoji">🎂</div>
+            <div class="birthday-title">生日快乐！</div>
+            <div class="birthday-message">
+                在这个特别的日子里<br>
+                愿你的每一天都充满阳光<br>
+                每一个梦想都能实现
+            </div>
+            <div class="birthday-wishes">
+                🎉 愿你岁岁平安，年年欢喜 🎉<br>
+                🌟 愿所有美好如期而至 🌟<br>
+                💝 生日快乐，永远快乐！ 💝
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function reveal() {
+            const pddCard = document.getElementById('pddCard');
+            const birthdayCard = document.getElementById('birthdayCard');
+            const btn = document.getElementById('cutBtn');
+            
+            btn.innerHTML = '⏳ 砍价中...';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                pddCard.classList.add('hidden');
+                
+                setTimeout(() => {
+                    pddCard.style.display = 'none';
+                    birthdayCard.classList.add('show');
+                    createConfetti();
+                    createSparkles();
+                }, 500);
+            }, 800);
+        }
+
+        function createConfetti() {
+            const colors = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#ff6b6b', '#c56cf0'];
+            
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    confetti.style.width = (Math.random() * 10 + 5) + 'px';
+                    confetti.style.height = (Math.random() * 10 + 5) + 'px';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 50);
+            }
+        }
+
+        function createSparkles() {
+            const birthdayContent = document.querySelector('.birthday-content');
+            
+            for (let i = 0; i < 15; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                sparkle.style.left = Math.random() * 100 + '%';
+                sparkle.style.top = Math.random() * 100 + '%';
+                sparkle.style.animationDelay = Math.random() * 1.5 + 's';
+                birthdayContent.appendChild(sparkle);
+            }
+        }
+    </script>
+</body>
+</html>
